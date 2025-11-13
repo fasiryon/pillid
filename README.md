@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nursing Pill Identification Coach 💊
 
-## Getting Started
+AI-powered pill identification and exam readiness coach for **pre-nursing** and **RN** students.
 
-First, run the development server:
+> This started as a Cursor AI demo but is now a standalone product-style app I run locally, wired to my own Supabase backend.
+
+---
+
+## ✨ Features
+
+- **Pill Explorer**
+  - Browse a catalog of medications by name, imprint, color, shape, and nursing track.
+  - Card-style layout with quick context (indication, common use cases, track tags).
+
+- **Progress Coach**
+  - Set an exam date and see **days remaining**.
+  - Weekly study hours target + focus areas.
+
+- **Signals Panel**
+  - “Today’s signal” banner that surfaces weak content areas (e.g. anticoagulants).
+
+- **Dark SaaS UI**
+  - Built as if it were a real B2B/B2C nursing SaaS: responsive, dark theme, pill cards.
+
+---
+
+## 🧠 Tech Stack
+
+- **Next.js 16** (App Router, TypeScript)
+- **React** + modern component patterns
+- **Tailwind CSS** for styling
+- **Supabase** (Postgres) for future pill catalog + analytics
+- **Node + TS Scripts** (`tsx`) for ingesting medication data (DailyMed-style)
+
+---
+
+## 🚀 Getting Started (Local)
 
 ```bash
+# 1. Clone
+git clone https://github.com/fasiryon/pillid.git
+cd pillid
+
+# 2. Install dependencies
+npm install
+
+# 3. Environment variables
+# Create a file called .env.local in the project root with:
+
+# Supabase base URL (from your Supabase project settings)
+SUPABASE_URL=YOUR_SUPABASE_URL
+NEXT_PUBLIC_SUPABASE_URL=YOUR_SUPABASE_URL
+
+# Service role key (only for local ingest scripts – NEVER expose this on the client)
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
+
+# 4. Run dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# App will be available at:
+#   http://localhost:3000/nursing-pill-id
