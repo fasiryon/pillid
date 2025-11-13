@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import PillExplorer from './_components/PillExplorer';
 import AdaptivePractice from './_components/AdaptivePractice';
 import ProgressCoach from './_components/ProgressCoach';
+import { mapDrugToPill } from '@/lib/drug-mapper';
 
 type PillTrack = 'Pre-Nursing' | 'RN';
 
@@ -26,7 +27,8 @@ export type PracticeSession = {
   score: number;
 };
 
-const pillCatalog: Pill[] = [
+// Fallback data if Supabase is not available
+const fallbackPillCatalog: Pill[] = [
   {
     id: '1',
     name: 'Lisinopril',
@@ -96,6 +98,32 @@ const practiceSessions: PracticeSession[] = [
 ];
 
 export default function NursingPillIdDemoPage() {
+  const [pillCatalog, setPillCatalog] = useState<Pill[]>(fallbackPillCatalog);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // Fetch drugs from Supabase
+    async function fetchDrugs() {
+      try {
+        const response = await fetch('/api/drugs');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.drugs && data.drugs.length > 0) {
+            const mappedPills = data.drugs.map(mapDrugToPill);
+            setPillCatalog(mappedPills);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch drugs from Supabase:', error);
+        // Keep fallback data
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchDrugs();
+  }, []);
+
   const averageMastery = useMemo(() => {
     const totalScore = practiceSessions.reduce((sum, session) => sum + session.score, 0);
     return Math.round(totalScore / practiceSessions.length);
