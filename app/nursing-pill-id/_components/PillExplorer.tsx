@@ -1,156 +1,301 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
-import type { Pill } from '../page';
-import { trackEvent } from '../../../lib/trackEvent';
+import React, { useMemo, useRef } from "react";
+import type { Pill } from "../page";
 
-type ModeFilter = 'All' | 'Pre-Nursing' | 'RN';
-
-type Props = {
+type PillExplorerProps = {
   pills: Pill[];
 };
 
-export default function PillExplorer({ pills }: Props) {
-  const [query, setQuery] = useState('');
-  const [modeFilter, setModeFilter] = useState<ModeFilter>('All');
-  const [colorFilter, setColorFilter] = useState<string>('All');
+type PillCategoryKey =
+  | "cardio"
+  | "anticoagulants"
+  | "diabetes"
+  | "lipids"
+  | "respiratory"
+  | "gi"
+  | "antibiotics"
+  | "other";
 
-  const colors = useMemo(() => {
-    const unique = new Set<string>();
-    pills.forEach((pill) => unique.add(pill.color));
-    return ['All', ...Array.from(unique)];
-  }, [pills]);
+const CATEGORY_LABELS: Record<PillCategoryKey, string> = {
+  cardio: "Cardiology & Blood Pressure",
+  anticoagulants: "Anticoagulants & Blood Thinners",
+  diabetes: "Diabetes & Endocrine",
+  lipids: "Cholesterol & Lipids",
+  respiratory: "Respiratory & Asthma",
+  gi: "GI, Pain & Nausea",
+  antibiotics: "Antibiotics & Infection",
+  other: "Other High-Yield Meds",
+};
 
-  const filtered = useMemo(() => {
-    return pills.filter((pill) => {
-      const matchesTrack =
-        modeFilter === 'All' ? true : pill.semesterFocus.includes(modeFilter);
-      const matchesColor =
-        colorFilter === 'All' ? true : pill.color === colorFilter;
-      const matchesQuery =
-        query.trim().length === 0
-          ? true
-          : [pill.name, pill.generic, pill.imprint, pill.shape]
-              .join(' ')
-              .toLowerCase()
-              .includes(query.toLowerCase());
-      return matchesTrack && matchesColor && matchesQuery;
-    });
-  }, [pills, query, modeFilter, colorFilter]);
+function getCategory(pill: Pill): PillCategoryKey {
+  const name = (pill.name + " " + pill.generic).toLowerCase();
+
+  // Cardio / BP
+  if (
+    name.includes("lisinopril") ||
+    name.includes("losartan") ||
+    name.includes("amlodipine") ||
+    name.includes("metoprolol") ||
+    name.includes("atenolol") ||
+    name.includes("carvedilol") ||
+    name.includes("furosemide") ||
+    name.includes("hydrochlorothiazide") ||
+    name.includes("spironolactone")
+  ) {
+    return "cardio";
+  }
+
+  // Anticoagulants
+  if (
+    name.includes("warfarin") ||
+    name.includes("heparin") ||
+    name.includes("apixaban") ||
+    name.includes("rivaroxaban") ||
+    name.includes("clopidogrel")
+  ) {
+    return "anticoagulants";
+  }
+
+  // Diabetes
+  if (name.includes("metformin") || name.includes("insulin")) {
+    return "diabetes";
+  }
+
+  // Lipids
+  if (
+    name.includes("atorvastatin") ||
+    name.includes("simvastatin") ||
+    name.includes("rosuvastatin")
+  ) {
+    return "lipids";
+  }
+
+  // Respiratory
+  if (
+    name.includes("albuterol") ||
+    name.includes("fluticasone") ||
+    name.includes("montelukast")
+  ) {
+    return "respiratory";
+  }
+
+  // GI / pain (include ibuprofen here so your current data looks good)
+  if (
+    name.includes("omeprazole") ||
+    name.includes("pantoprazole") ||
+    name.includes("ondansetron") ||
+    name.includes("ibuprofen")
+  ) {
+    return "gi";
+  }
+
+  // Antibiotics
+  if (
+    name.includes("amoxicillin") ||
+    name.includes("azithromycin") ||
+    name.includes("ceftriaxone") ||
+    name.includes("ciprofloxacin")
+  ) {
+    return "antibiotics";
+  }
+
+  return "other";
+}
+
+function CategoryRow({
+  title,
+  pills,
+}: {
+  title: string;
+  pills: Pill[];
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollBy = (dir: "left" | "right") => {
+    if (!scrollRef.current) return;
+    const amount = dir === "left" ? -320 : 320;
+    scrollRef.current.scrollBy({ left: amount, behavior: "smooth" });
+  };
+
+  if (pills.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-lg shadow-slate-950/30">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-white">Pill Explorer</h2>
-          <p className="text-sm text-slate-400">
-            Search formulary and curriculum-aligned medications with educational context.
-          </p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="flex rounded-full border border-slate-800 bg-slate-950 p-1">
-            {(['All', 'Pre-Nursing', 'RN'] as ModeFilter[]).map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setModeFilter(mode)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  modeFilter === mode
-                    ? 'bg-sky-500 text-white shadow shadow-sky-500/40'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {mode}
-              </button>
-            ))}
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xs font-semibold text-slate-100">{title}</h3>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-slate-400">
+            {pills.length} pill{pills.length !== 1 ? "s" : ""}
+          </span>
+          <div className="hidden gap-1 sm:flex">
+            <button
+              type="button"
+              onClick={() => scrollBy("left")}
+              className="rounded-full border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+            >
+              ◀
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollBy("right")}
+              className="rounded-full border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+            >
+              ▶
+            </button>
           </div>
-          <select
-            value={colorFilter}
-            onChange={(event) => setColorFilter(event.target.value)}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none ring-sky-500 focus:ring-2 sm:w-40"
-          >
-            {colors.map((colorOption) => (
-              <option key={colorOption} value={colorOption}>
-                {colorOption === 'All' ? 'All colors' : colorOption}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
-      <div className="mt-5 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-4 py-2 text-slate-300">
-        <span className="rounded-full bg-slate-800/80 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Search
-        </span>
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Name, imprint code, use case..."
-          className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
-        />
-      </div>
-
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {filtered.map((pill) => (
+      {/* Horizontal slides */}
+      <div
+        ref={scrollRef}
+        className="flex gap-3 overflow-x-auto pb-2 pt-1 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-900"
+      >
+        {pills.map((pill) => (
           <article
             key={pill.id}
-            onClick={() =>
-              trackEvent('view_drug', {
-                drugId: pill.id,
-                brandName: pill.name,
-                genericName: pill.generic,
-              })
-            }
-            className="group relative cursor-pointer overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-950 p-4 shadow shadow-slate-950/40 transition hover:border-sky-500/60 hover:shadow-sky-500/30"
+            className="min-w-[210px] max-w-[230px] flex-shrink-0 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm shadow-slate-900/40"
           >
-            <span className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-sky-500/10 blur-3xl transition group-hover:bg-sky-500/20" />
-            <div className="flex items-start gap-4">
-              <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/80">
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-semibold text-slate-50">
+                  {pill.name}
+                </h4>
+                <p className="text-[11px] text-slate-400">
+                  {pill.generic}
+                </p>
+              </div>
+              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-300">
+                {pill.imprint || "N/A"}
+              </span>
+            </div>
+
+            {pill.imageUrl && (
+              <div className="mb-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/60">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={pill.imageUrl}
                   alt={pill.name}
-                  className="h-full w-full object-contain"
+                  className="h-20 w-full object-contain bg-slate-950"
                 />
               </div>
-              <div className="flex-1">
-                <h3 className="text-base font-semibold text-white">{pill.name}</h3>
-                <p className="text-xs uppercase tracking-wide text-slate-400">
-                  {pill.generic}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-300">
-                  <span className="rounded-full bg-slate-800/70 px-2 py-1 font-semibold">
-                    {pill.color} • {pill.shape}
-                  </span>
-                  <span className="rounded-full bg-slate-800/70 px-2 py-1 font-semibold">
-                    Imprint {pill.imprint}
-                  </span>
-                  {pill.semesterFocus.map((track) => (
-                    <span
-                      key={track}
-                      className="rounded-full bg-sky-500/10 px-2 py-1 font-semibold text-sky-300"
-                    >
-                      {track}
-                    </span>
-                  ))}
-                </div>
+            )}
+
+            <dl className="space-y-2">
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Color</span>
+                <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-200">
+                  {pill.color || "Unknown"}
+                </span>
               </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Shape</span>
+                <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-200">
+                  {pill.shape || "Unknown"}
+                </span>
+              </div>
+            </dl>
+
+            <div className="mt-3">
+              <p className="text-[11px] font-medium text-slate-300">
+                Key Uses
+              </p>
+              <ul className="mt-1 space-y-1 text-[11px] text-slate-400">
+                {pill.useCases.slice(0, 3).map((use, idx) => (
+                  <li key={idx} className="line-clamp-2">
+                    • {use}
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ul className="mt-4 space-y-1 text-sm text-slate-300">
-              {pill.useCases.map((useCase) => (
-                <li key={useCase} className="flex items-center gap-2">
-                  <span className="inline-flex h-1.5 w-1.5 rounded-full bg-sky-400" />
-                  {useCase}
-                </li>
+
+            <div className="mt-3 flex flex-wrap gap-1">
+              {pill.semesterFocus.map((track) => (
+                <span
+                  key={track}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    track === "Pre-Nursing"
+                      ? "bg-sky-500/15 text-sky-300 border border-sky-500/40"
+                      : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40"
+                  }`}
+                >
+                  {track}
+                </span>
               ))}
-            </ul>
+            </div>
           </article>
         ))}
-        {filtered.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 px-6 py-10 text-center text-sm text-slate-400">
-            No matches yet. Adjust filters or check spelling to explore the formulary.
-          </div>
-        )}
       </div>
     </div>
   );
 }
 
+const PillExplorer: React.FC<PillExplorerProps> = ({ pills }) => {
+  const categorized = useMemo(() => {
+    const buckets: Record<PillCategoryKey, Pill[]> = {
+      cardio: [],
+      anticoagulants: [],
+      diabetes: [],
+      lipids: [],
+      respiratory: [],
+      gi: [],
+      antibiotics: [],
+      other: [],
+    };
+
+    pills.forEach((pill) => {
+      const cat = getCategory(pill);
+      buckets[cat].push(pill);
+    });
+
+    return buckets;
+  }, [pills]);
+
+  const total = pills.length;
+
+  // Only keep categories that actually have pills
+  const nonEmptyCategories = (Object.keys(CATEGORY_LABELS) as PillCategoryKey[]).filter(
+    (key) => categorized[key].length > 0
+  );
+
+  return (
+    <section className="space-y-4">
+      <div className="flex items-baseline justify-between">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-400">
+            Pill Catalog
+          </h2>
+          <p className="mt-1 text-xs text-slate-400">
+            High-yield meds grouped by system. Scroll each row horizontally like slides.
+          </p>
+        </div>
+        <span className="text-xs text-slate-400">
+          Showing{" "}
+          <span className="font-semibold text-slate-100">{total}</span>{" "}
+          pill{total !== 1 ? "s" : ""}
+        </span>
+      </div>
+
+      {total === 0 ? (
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-6 text-center text-sm text-slate-400">
+          No pills available. Check your Supabase connection or re-run the ingestion
+          script.
+        </div>
+      ) : (
+        // 🔑 This caps the height so the page doesn’t run super long
+        <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
+          {nonEmptyCategories.map((key) => (
+            <CategoryRow
+              key={key}
+              title={CATEGORY_LABELS[key]}
+              pills={categorized[key]}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export default PillExplorer;

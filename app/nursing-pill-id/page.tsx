@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useMemo, useEffect, useState } from 'react';
-import PillExplorer from './_components/PillExplorer';
-import AdaptivePractice from './_components/AdaptivePractice';
-import ProgressCoach from './_components/ProgressCoach';
-import { mapDrugToPill } from '@/lib/drug-mapper';
+import React, { useMemo, useEffect, useState } from "react";
+import PillExplorer from "./_components/PillExplorer";
+import AdaptivePractice from "./_components/AdaptivePractice";
+import ProgressCoach from "./_components/ProgressCoach";
+import { mapDrugToPill } from "@/lib/drug-mapper";
 
-type PillTrack = 'Pre-Nursing' | 'RN';
+type PillTrack = "Pre-Nursing" | "RN";
 
 export type Pill = {
   id: string;
@@ -22,100 +22,142 @@ export type Pill = {
 
 export type PracticeSession = {
   id: string;
-  mode: 'Flashcards' | 'Quiz' | 'Case Scenario';
+  mode: "Flashcards" | "Quiz" | "Case Scenario";
   focus: string;
   score: number;
 };
 
-// Fallback data if Supabase is not available
+// Fallback demo catalog
 const fallbackPillCatalog: Pill[] = [
   {
-    id: '1',
-    name: 'Lisinopril',
-    generic: 'Lisinopril',
-    imprint: 'L Z 10',
-    color: 'Pink',
-    shape: 'Round',
-    useCases: ['Hypertension management', 'Heart failure adjunct'],
-    semesterFocus: ['Pre-Nursing', 'RN'],
+    id: "1",
+    name: "Lisinopril",
+    generic: "Lisinopril",
+    imprint: "L Z 10",
+    color: "Pink",
+    shape: "Round",
+    useCases: ["Hypertension management", "Heart failure adjunct"],
+    semesterFocus: ["Pre-Nursing", "RN"],
     imageUrl:
-      'https://images.ctfassets.net/8k0h54kbe6bj/3WFT8HSF9uNxysQtyOA/2d60705e299b4c90c110143b7159a49b/lisinopril-tablet.png',
+      "https://images.ctfassets.net/8k0h54kbe6bj/3WFT8HSF9uNxysQtyOA/2d60705e299b4c90c110143b7159a49b/lisinopril-tablet.png",
   },
   {
-    id: '2',
-    name: 'Metformin',
-    generic: 'Metformin Hydrochloride',
-    imprint: 'G 10',
-    color: 'White',
-    shape: 'Oval',
-    useCases: ['Type 2 diabetes first-line therapy'],
-    semesterFocus: ['Pre-Nursing'],
+    id: "2",
+    name: "Metformin",
+    generic: "Metformin Hydrochloride",
+    imprint: "G 10",
+    color: "White",
+    shape: "Oval",
+    useCases: ["Type 2 diabetes first-line therapy"],
+    semesterFocus: ["Pre-Nursing"],
     imageUrl:
-      'https://images.ctfassets.net/8k0h54kbe6bj/4V8BTLSFqBYBsPOnUyB/4c419f4c832f2685a2af6e2d6a1a6b12/metformin.png',
+      "https://images.ctfassets.net/8k0h54kbe6bj/4V8BTLSFqBYBsPOnUyB/4c419f4c832f2685a2af6e2d6a1a6b12/metformin.png",
   },
   {
-    id: '3',
-    name: 'Warfarin',
-    generic: 'Warfarin Sodium',
-    imprint: '2 0 2 0',
-    color: 'Peach',
-    shape: 'Round',
-    useCases: ['Anticoagulation therapy'],
-    semesterFocus: ['RN'],
+    id: "3",
+    name: "Warfarin",
+    generic: "Warfarin Sodium",
+    imprint: "2 0 2 0",
+    color: "Peach",
+    shape: "Round",
+    useCases: ["Anticoagulation therapy"],
+    semesterFocus: ["RN"],
     imageUrl:
-      'https://images.ctfassets.net/8k0h54kbe6bj/3NtsSUKlOx5hG3s4jsbtj2/6610cf73ef9a775d5ced1b371ffccf90/warfarin-tablet.png',
+      "https://images.ctfassets.net/8k0h54kbe6bj/3NtsSUKlOx5hG3s4jsbtj2/6610cf73ef9a775d5ced1b371ffccf90/warfarin-tablet.png",
   },
   {
-    id: '4',
-    name: 'Atorvastatin',
-    generic: 'Atorvastatin Calcium',
-    imprint: 'PD 155',
-    color: 'White',
-    shape: 'Oval',
-    useCases: ['Hyperlipidemia', 'Cardiovascular risk reduction'],
-    semesterFocus: ['Pre-Nursing', 'RN'],
+    id: "4",
+    name: "Atorvastatin",
+    generic: "Atorvastatin Calcium",
+    imprint: "PD 155",
+    color: "White",
+    shape: "Oval",
+    useCases: ["Hyperlipidemia", "Cardiovascular risk reduction"],
+    semesterFocus: ["Pre-Nursing", "RN"],
     imageUrl:
-      'https://images.ctfassets.net/8k0h54kbe6bj/2UKrUiqw7ZIYPnrRzIMkoE/f72378cdaa1a82f5489d27be27fa9982/atorvastatin.png',
+      "https://images.ctfassets.net/8k0h54kbe6bj/2UKrUiqw7ZIYPnrRzIMkoE/f72378cdaa1a82f5489d27be27fa9982/atorvastatin.png",
   },
   {
-    id: '5',
-    name: 'Furosemide',
-    generic: 'Furosemide',
-    imprint: 'SG 109',
-    color: 'White',
-    shape: 'Round',
-    useCases: ['Edema', 'Heart failure'],
-    semesterFocus: ['RN'],
+    id: "5",
+    name: "Furosemide",
+    generic: "Furosemide",
+    imprint: "SG 109",
+    color: "White",
+    shape: "Round",
+    useCases: ["Edema", "Heart failure"],
+    semesterFocus: ["RN"],
     imageUrl:
-      'https://images.ctfassets.net/8k0h54kbe6bj/2Epm8T1EZsVM5vAs0Bb2Hz/06f8d414dd66f2cee27cdad8a19a5b2a/furosemide.png',
+      "https://images.ctfassets.net/8k0h54kbe6bj/2Epm8T1EZsVM5vAs0Bb2Hz/06f8d414dd66f2cee27cdad8a19a5b2a/furosemide.png",
   },
 ];
 
 const practiceSessions: PracticeSession[] = [
-  { id: 'session-1', mode: 'Flashcards', focus: 'Cardio basics', score: 82 },
-  { id: 'session-2', mode: 'Quiz', focus: 'Diabetes management', score: 68 },
-  { id: 'session-3', mode: 'Case Scenario', focus: 'Anticoagulants', score: 54 },
+  { id: "session-1", mode: "Flashcards", focus: "Cardio basics", score: 82 },
+  { id: "session-2", mode: "Quiz", focus: "Diabetes management", score: 68 },
+  { id: "session-3", mode: "Case Scenario", focus: "Anticoagulants", score: 54 },
 ];
 
 export default function NursingPillIdDemoPage() {
   const [pillCatalog, setPillCatalog] = useState<Pill[]>(fallbackPillCatalog);
   const [isLoading, setIsLoading] = useState(true);
+  const [dataSource, setDataSource] = useState<"supabase" | "demo">("demo");
 
+  // ⭐ NEW: Curated keywords so your UI stays clean
+  const HIGH_YIELD_KEYWORDS = [
+    "lisinopril", "losartan", "amlodipine",
+    "metoprolol", "atenolol", "carvedilol",
+    "furosemide", "hydrochlorothiazide", "spironolactone",
+    "warfarin", "apixaban", "rivaroxaban", "clopidogrel",
+    "heparin",
+    "metformin", "insulin",
+    "atorvastatin", "simvastatin", "rosuvastatin",
+    "levothyroxine",
+    "albuterol", "fluticasone", "montelukast",
+    "omeprazole", "pantoprazole",
+    "ondansetron",
+    "amoxicillin", "azithromycin", "ceftriaxone", "ciprofloxacin",
+  ];
+
+  // ⭐ Updated Supabase fetch logic (curated + clean)
   useEffect(() => {
-    // Fetch drugs from Supabase
     async function fetchDrugs() {
       try {
-        const response = await fetch('/api/drugs');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.drugs && data.drugs.length > 0) {
-            const mappedPills = data.drugs.map(mapDrugToPill);
-            setPillCatalog(mappedPills);
-          }
+        const response = await fetch("/api/drugs");
+
+        if (!response.ok) {
+          setDataSource("demo");
+          return;
         }
-      } catch (error) {
-        console.error('Failed to fetch drugs from Supabase:', error);
-        // Keep fallback data
+
+        const data = await response.json();
+
+        if (data.drugs && data.drugs.length > 0) {
+          const mapped = data.drugs.map(mapDrugToPill);
+
+          const curated = mapped.filter((pill: Pill) => {
+            const name = pill.name.toLowerCase();
+            const generic = pill.generic.toLowerCase();
+            return HIGH_YIELD_KEYWORDS.some(
+              (kw) => name.includes(kw) || generic.includes(kw)
+            );
+          });
+          // Fix: Avoid mutating the curated/mapped arrays in sort, and ensure type safety
+          const sortedCurated = [...curated].sort((a, b) => a.name.localeCompare(b.name));
+          const sortedMapped = [...mapped].sort((a, b) => a.name.localeCompare(b.name));
+          const finalList =
+            curated.length > 0
+              ? sortedCurated.slice(0, 30)
+              : sortedMapped.slice(0, 30);
+
+          setPillCatalog(finalList);
+          setDataSource("supabase");
+        } else {
+          setPillCatalog(fallbackPillCatalog);
+          setDataSource("demo");
+        }
+      } catch (err) {
+        setPillCatalog(fallbackPillCatalog);
+        setDataSource("demo");
       } finally {
         setIsLoading(false);
       }
@@ -125,8 +167,8 @@ export default function NursingPillIdDemoPage() {
   }, []);
 
   const averageMastery = useMemo(() => {
-    const totalScore = practiceSessions.reduce((sum, session) => sum + session.score, 0);
-    return Math.round(totalScore / practiceSessions.length);
+    const total = practiceSessions.reduce((sum, s) => sum + s.score, 0);
+    return Math.round(total / practiceSessions.length);
   }, []);
 
   return (
@@ -134,16 +176,25 @@ export default function NursingPillIdDemoPage() {
       <header className="border-b border-slate-800 bg-slate-950/70">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 text-slate-100 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-semibold tracking-wide text-sky-400">Demo</p>
-            <h1 className="text-3xl font-bold text-white sm:text-4xl">Nursing Pill Identification Coach</h1>
+            <p className="text-sm font-semibold tracking-wide text-sky-400">
+              Demo
+            </p>
+            <h1 className="text-3xl font-bold text-white sm:text-4xl">
+              Nursing Pill Identification Coach
+            </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Unified learning workspace for pre-nursing and registered nurse students.
+              Unified learning workspace for pre-nursing and RN students.
             </p>
           </div>
+
           <div className="flex items-center gap-3">
             <span className="rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-300">
-              Average Mastery <span className="ml-2 text-xl font-semibold text-emerald-400">{averageMastery}%</span>
+              Mastery{" "}
+              <span className="ml-2 text-xl font-semibold text-emerald-400">
+                {averageMastery}%
+              </span>
             </span>
+
             <button className="rounded-lg bg-sky-500 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 hover:bg-sky-400">
               Push Reminder
             </button>
@@ -151,18 +202,21 @@ export default function NursingPillIdDemoPage() {
         </div>
       </header>
 
+      {/* MAIN BODY */}
       <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10 text-slate-100">
         <section className="rounded-3xl border border-slate-800 bg-slate-900/60 p-6 shadow-2xl shadow-slate-900/40 backdrop-blur">
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-widest text-slate-400">Today&apos;s Signal</p>
-              <p className="text-base font-semibold text-white">
-                Focus anticoagulants – mastery trending low ahead of your 12/12 exam.
-              </p>
-            </div>
-            <button className="rounded-xl border border-sky-500/60 bg-sky-500/10 px-4 py-2 text-sm font-semibold text-sky-300 hover:bg-sky-500/20">
-              View Coaching Brief
-            </button>
+
+          {/* 🔹 NEW: Data Source Banner */}
+          <div className="mb-4 flex items-center justify-between text-xs text-slate-400">
+            <span>
+              Data source:{" "}
+              {dataSource === "supabase"
+                ? "Supabase (live FDA catalog)"
+                : "Demo pill set"}
+            </span>
+            <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[10px] uppercase tracking-wide">
+              {pillCatalog.length} pills
+            </span>
           </div>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
@@ -170,6 +224,7 @@ export default function NursingPillIdDemoPage() {
               <PillExplorer pills={pillCatalog} />
               <AdaptivePractice sessions={practiceSessions} />
             </div>
+
             <ProgressCoach sessions={practiceSessions} />
           </div>
         </section>
@@ -177,4 +232,3 @@ export default function NursingPillIdDemoPage() {
     </div>
   );
 }
-
